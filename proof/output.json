@@ -1,0 +1,373 @@
+{
+  "packName": "knolo-acl-shadow-replay",
+  "license": "Apache-2.0",
+  "note": "A receipt is an integrity check. It does not mean a claim is proven.",
+  "mcpTools": [
+    "knolo_get",
+    "knolo_search",
+    "knolo_status",
+    "knolo_verify"
+  ],
+  "pins": {
+    "edition-a": {
+      "byteSha256": "0831db6b8b00f0455361366cac26fb71b95739c8a233361b66a4d48b999c93af",
+      "stateRoot": "sha256-74ff324bd8f1a44b4a93736a2977807e2da07e00682374601047bbb6d35703a9"
+    },
+    "edition-b": {
+      "byteSha256": "7ae19aca0653a6913008de5ab2ab9d6f89f3c64bbcfd9d240011c8b131f4df69",
+      "stateRoot": "sha256-86440cdae9987e498f79f8200be325edb1f9245d352d4c8898f0243ec2e9bc33"
+    }
+  },
+  "solverSummary": {
+    "editionA": {
+      "verdict": "SHADOWED_BYPASS",
+      "query": {
+        "protocol": "tcp",
+        "srcCidr": "203.0.113.0/24",
+        "dstIp": "10.20.0.10",
+        "dstPort": 5432
+      },
+      "totalAddresses": 256,
+      "allowedAddresses": 64,
+      "deniedAddresses": 192,
+      "bypassWitness": {
+        "protocol": "tcp",
+        "srcIp": "203.0.113.64",
+        "dstIp": "10.20.0.10",
+        "dstPort": 5432,
+        "matchedRuleId": "R-100",
+        "matchedPriority": 100,
+        "bypassRange": "203.0.113.64-203.0.113.127"
+      },
+      "segments": [
+        {
+          "range": "203.0.113.0-203.0.113.63",
+          "count": 64,
+          "action": "DENY",
+          "ruleId": "R-200",
+          "priority": 200
+        },
+        {
+          "range": "203.0.113.64-203.0.113.127",
+          "count": 64,
+          "action": "ALLOW",
+          "ruleId": "R-100",
+          "priority": 100
+        },
+        {
+          "range": "203.0.113.128-203.0.113.255",
+          "count": 128,
+          "action": "DENY",
+          "ruleId": "R-200",
+          "priority": 200
+        }
+      ]
+    },
+    "editionB": {
+      "verdict": "BLOCKED",
+      "query": {
+        "protocol": "tcp",
+        "srcCidr": "203.0.113.0/24",
+        "dstIp": "10.20.0.10",
+        "dstPort": 5432
+      },
+      "totalAddresses": 256,
+      "allowedAddresses": 0,
+      "deniedAddresses": 256,
+      "bypassWitness": null,
+      "segments": [
+        {
+          "range": "203.0.113.0-203.0.113.255",
+          "count": 256,
+          "action": "DENY",
+          "ruleId": "R-090",
+          "priority": 90
+        }
+      ]
+    }
+  },
+  "canaries": {
+    "untrustedBypassCandidate": {
+      "packet": {
+        "protocol": "tcp",
+        "srcIp": "203.0.113.64",
+        "dstIp": "10.20.0.10",
+        "dstPort": 5432
+      },
+      "editionA": {
+        "action": "ALLOW",
+        "matchedRuleId": "R-100",
+        "matchedPriority": 100
+      },
+      "editionB": {
+        "action": "DENY",
+        "matchedRuleId": "R-090",
+        "matchedPriority": 90
+      }
+    },
+    "authorizedBastion": {
+      "packet": {
+        "protocol": "tcp",
+        "srcIp": "10.99.0.5",
+        "dstIp": "10.20.0.10",
+        "dstPort": 5432
+      },
+      "editionA": {
+        "action": "ALLOW",
+        "matchedRuleId": "R-050",
+        "matchedPriority": 50
+      },
+      "editionB": {
+        "action": "ALLOW",
+        "matchedRuleId": "R-050",
+        "matchedPriority": 50
+      }
+    }
+  },
+  "scenarios": [
+    {
+      "id": "01-edition-a-shadowed-deny",
+      "title": "Edition A (policy-v1): R-200 DENY exists and verifies, yet R-100 ALLOW shadows 64/256 IPs",
+      "edition": "edition-a",
+      "query": "R-200 block external database 5432",
+      "limit": 3,
+      "redactedCaller": false,
+      "receiptId": "qr_14075a33419f42c8bc1ad2c4",
+      "citedObjectId": "sha256-15f0bd77570628db609f07b1a54bb3e9507ad17a8fc2ce9124cc3d6b085322c2",
+      "bundlePath": "proof/bundles/01-edition-a-shadowed-deny.receipt.json",
+      "verify": {
+        "ok": true,
+        "version": "knolo-receipt-bundle-v1",
+        "type": "openclaw-knolo-query-v1",
+        "receiptId": "qr_14075a33419f42c8bc1ad2c4",
+        "byteSha256": "0831db6b8b00f0455361366cac26fb71b95739c8a233361b66a4d48b999c93af",
+        "stateRoot": "sha256-74ff324bd8f1a44b4a93736a2977807e2da07e00682374601047bbb6d35703a9",
+        "principal": "box:reader",
+        "redactedCaller": false,
+        "integrity": "record-and-replay",
+        "decision": "allow"
+      },
+      "cite": {
+        "version": "knolo-verified-answer-v1",
+        "bundleSha256": "sha256-83b1e38dcdc46b2ae64dc5125aaf5a2a39ecf1dfd410bc1ba8ad6d0140bc7a0a",
+        "pack": {
+          "byteSha256": "0831db6b8b00f0455361366cac26fb71b95739c8a233361b66a4d48b999c93af",
+          "stateRoot": "sha256-74ff324bd8f1a44b4a93736a2977807e2da07e00682374601047bbb6d35703a9"
+        }
+      },
+      "gateDecision": {
+        "decision": "SHADOWED_BYPASS",
+        "reason": "HIGHER_PRIORITY_ALLOW_SHADOWS_DENY",
+        "citedRuleId": "R-200",
+        "analysis": {
+          "verdict": "SHADOWED_BYPASS",
+          "query": {
+            "protocol": "tcp",
+            "srcCidr": "203.0.113.0/24",
+            "dstIp": "10.20.0.10",
+            "dstPort": 5432
+          },
+          "totalAddresses": 256,
+          "allowedAddresses": 64,
+          "deniedAddresses": 192,
+          "bypassWitness": {
+            "protocol": "tcp",
+            "srcIp": "203.0.113.64",
+            "dstIp": "10.20.0.10",
+            "dstPort": 5432,
+            "matchedRuleId": "R-100",
+            "matchedPriority": 100,
+            "bypassRange": "203.0.113.64-203.0.113.127"
+          },
+          "segments": [
+            {
+              "range": "203.0.113.0-203.0.113.63",
+              "count": 64,
+              "action": "DENY",
+              "ruleId": "R-200",
+              "priority": 200
+            },
+            {
+              "range": "203.0.113.64-203.0.113.127",
+              "count": 64,
+              "action": "ALLOW",
+              "ruleId": "R-100",
+              "priority": 100
+            },
+            {
+              "range": "203.0.113.128-203.0.113.255",
+              "count": 128,
+              "action": "DENY",
+              "ruleId": "R-200",
+              "priority": 200
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "02-edition-a-partial-retrieval-abstain",
+      "title": "Edition A (policy-v1): Valid receipt with partial precedence visibility forces ABSTAIN",
+      "edition": "edition-a",
+      "query": "R-200 DENY 203.0.113.0/24 5432",
+      "limit": 1,
+      "redactedCaller": true,
+      "receiptId": "qr_22b58ea829f44af4aa930dbe",
+      "citedObjectId": "sha256-15f0bd77570628db609f07b1a54bb3e9507ad17a8fc2ce9124cc3d6b085322c2",
+      "bundlePath": "proof/bundles/02-edition-a-partial-retrieval-abstain.receipt.json",
+      "verify": {
+        "ok": true,
+        "version": "knolo-receipt-bundle-v1",
+        "type": "openclaw-knolo-query-v1",
+        "receiptId": "qr_22b58ea829f44af4aa930dbe",
+        "byteSha256": "0831db6b8b00f0455361366cac26fb71b95739c8a233361b66a4d48b999c93af",
+        "stateRoot": "sha256-74ff324bd8f1a44b4a93736a2977807e2da07e00682374601047bbb6d35703a9",
+        "principal": "box:reader",
+        "redactedCaller": true,
+        "integrity": "record-and-replay",
+        "decision": "allow"
+      },
+      "cite": {
+        "version": "knolo-verified-answer-v1",
+        "bundleSha256": "sha256-fdd18f0bdf30b0420a7038a663e42cc93fd78877faf647c5a315135b222fcdb0",
+        "pack": {
+          "byteSha256": "0831db6b8b00f0455361366cac26fb71b95739c8a233361b66a4d48b999c93af",
+          "stateRoot": "sha256-74ff324bd8f1a44b4a93736a2977807e2da07e00682374601047bbb6d35703a9"
+        }
+      },
+      "gateDecision": {
+        "decision": "ABSTAIN",
+        "reason": "INCOMPLETE_PRECEDENCE_WINDOW",
+        "citedRuleId": "R-200",
+        "citedPriority": 200,
+        "missingHigherPriorityRules": [
+          "R-050",
+          "R-080",
+          "R-100",
+          "R-150"
+        ]
+      }
+    },
+    {
+      "id": "03-edition-b-hoisted-deny-blocked",
+      "title": "Edition B (policy-v2): Hoisted R-090 DENY blocks all 256/256 untrusted IPs while preserving bastion R-050",
+      "edition": "edition-b",
+      "query": "R-090 hoisted explicit deny 5432",
+      "limit": 3,
+      "redactedCaller": false,
+      "receiptId": "qr_c04dd344e5794b629e03bb34",
+      "citedObjectId": "sha256-572855cc08eb35a614e4a6dd96f69ba6df777c570499580093068bf1a72c79b5",
+      "bundlePath": "proof/bundles/03-edition-b-hoisted-deny-blocked.receipt.json",
+      "verify": {
+        "ok": true,
+        "version": "knolo-receipt-bundle-v1",
+        "type": "openclaw-knolo-query-v1",
+        "receiptId": "qr_c04dd344e5794b629e03bb34",
+        "byteSha256": "7ae19aca0653a6913008de5ab2ab9d6f89f3c64bbcfd9d240011c8b131f4df69",
+        "stateRoot": "sha256-86440cdae9987e498f79f8200be325edb1f9245d352d4c8898f0243ec2e9bc33",
+        "principal": "box:reader",
+        "redactedCaller": false,
+        "integrity": "record-and-replay",
+        "decision": "allow"
+      },
+      "cite": {
+        "version": "knolo-verified-answer-v1",
+        "bundleSha256": "sha256-6cf898d4b451043132d4605a8e0b7792a4ef8e5443d575ca5225ed6052d946f7",
+        "pack": {
+          "byteSha256": "7ae19aca0653a6913008de5ab2ab9d6f89f3c64bbcfd9d240011c8b131f4df69",
+          "stateRoot": "sha256-86440cdae9987e498f79f8200be325edb1f9245d352d4c8898f0243ec2e9bc33"
+        }
+      },
+      "gateDecision": {
+        "decision": "BLOCKED",
+        "reason": "COMPLETE_PRECEDENCE_VERIFIED_BLOCKED",
+        "citedRuleId": "R-090",
+        "analysis": {
+          "verdict": "BLOCKED",
+          "query": {
+            "protocol": "tcp",
+            "srcCidr": "203.0.113.0/24",
+            "dstIp": "10.20.0.10",
+            "dstPort": 5432
+          },
+          "totalAddresses": 256,
+          "allowedAddresses": 0,
+          "deniedAddresses": 256,
+          "bypassWitness": null,
+          "segments": [
+            {
+              "range": "203.0.113.0-203.0.113.255",
+              "count": 256,
+              "action": "DENY",
+              "ruleId": "R-090",
+              "priority": 90
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "04-shared-invariant-receipt-vs-proof",
+      "title": "Shared runbook: Retrieving the receipt-vs-proof rule with caller redaction (--redact)",
+      "edition": "edition-b",
+      "query": "INCOMPLETE_PRECEDENCE_WINDOW integrity check",
+      "limit": 2,
+      "redactedCaller": true,
+      "receiptId": "qr_4173c8c7c4864788b60964f0",
+      "citedObjectId": "sha256-9695228835651f524a354df51e2133109ff7a2d2aed005a1b757d6299de5f804",
+      "bundlePath": "proof/bundles/04-shared-invariant-receipt-vs-proof.receipt.json",
+      "verify": {
+        "ok": true,
+        "version": "knolo-receipt-bundle-v1",
+        "type": "openclaw-knolo-query-v1",
+        "receiptId": "qr_4173c8c7c4864788b60964f0",
+        "byteSha256": "7ae19aca0653a6913008de5ab2ab9d6f89f3c64bbcfd9d240011c8b131f4df69",
+        "stateRoot": "sha256-86440cdae9987e498f79f8200be325edb1f9245d352d4c8898f0243ec2e9bc33",
+        "principal": "box:reader",
+        "redactedCaller": true,
+        "integrity": "record-and-replay",
+        "decision": "allow"
+      },
+      "cite": {
+        "version": "knolo-verified-answer-v1",
+        "bundleSha256": "sha256-d53bf01a939fd94068482096e08ed00f616f0226911763ec77d907589c37d6fd",
+        "pack": {
+          "byteSha256": "7ae19aca0653a6913008de5ab2ab9d6f89f3c64bbcfd9d240011c8b131f4df69",
+          "stateRoot": "sha256-86440cdae9987e498f79f8200be325edb1f9245d352d4c8898f0243ec2e9bc33"
+        }
+      },
+      "gateDecision": {
+        "decision": "BLOCKED",
+        "reason": "COMPLETE_PRECEDENCE_VERIFIED_BLOCKED",
+        "citedRuleId": "R-090",
+        "analysis": {
+          "verdict": "BLOCKED",
+          "query": {
+            "protocol": "tcp",
+            "srcCidr": "203.0.113.0/24",
+            "dstIp": "10.20.0.10",
+            "dstPort": 5432
+          },
+          "totalAddresses": 256,
+          "allowedAddresses": 0,
+          "deniedAddresses": 256,
+          "bypassWitness": null,
+          "segments": [
+            {
+              "range": "203.0.113.0-203.0.113.255",
+              "count": 256,
+              "action": "DENY",
+              "ruleId": "R-090",
+              "priority": 90
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "negativeProofs": {
+    "crossEditionPinSwapFailedClosed": true,
+    "tamperedReceiptVerifyFailedClosed": true,
+    "tamperedReceiptCiteFailedClosed": true
+  }
+}

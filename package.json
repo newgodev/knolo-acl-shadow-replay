@@ -1,0 +1,23 @@
+{
+  "name": "knolo-acl-shadow-replay",
+  "version": "1.0.0",
+  "description": "Apache-2.0 reusable Knolo Knowledge Pack demonstrating first-match firewall rule-order shadowing, dual-edition pin divergence, and valid-receipt abstention.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "build:packs": "node scripts/build-packs.mjs",
+    "replay": "node scripts/replay.mjs",
+    "audit:pack": "node scripts/audit-pack.mjs",
+    "test": "node --test test/acl-shadow-replay.test.mjs"
+  },
+  "dependencies": {
+    "@knolo/box": "0.1.3",
+    "@knolo/cli": "6.2.12",
+    "@knolo/core": "6.2.6",
+    "@knolo/mcp": "0.2.5"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

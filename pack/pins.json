@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "packName": "knolo-acl-shadow-replay",
+  "license": "Apache-2.0",
+  "allowPrivateUsed": false,
+  "editions": {
+    "edition-a": {
+      "editionId": "edition-a",
+      "label": "Edge ACL Policy v1 (Flawed Order: R-100 ALLOW shadows R-200 DENY)",
+      "license": "Apache-2.0",
+      "scope": "files",
+      "relativeImagePath": "pack/exported/edition-a/files.v5",
+      "relativePolicyPath": "pack/exported/edition-a/policy.json",
+      "byteLength": 27553,
+      "byteSha256": "0831db6b8b00f0455361366cac26fb71b95739c8a233361b66a4d48b999c93af",
+      "stateRoot": "sha256-74ff324bd8f1a44b4a93736a2977807e2da07e00682374601047bbb6d35703a9",
+      "sourceDigest": "ac00c6b80bd5a5be64e56abad5f7ed9d0ff13631deedf06f66f30caaee661ba4",
+      "privateExcluded": true,
+      "allowPrivateUsed": false,
+      "allowFindingsUsed": false,
+      "strictVerifyOk": true,
+      "exportOk": true
+    },
+    "edition-b": {
+      "editionId": "edition-b",
+      "label": "Edge ACL Policy v2 (Remediated Order: R-090 DENY hoisted above R-100)",
+      "license": "Apache-2.0",
+      "scope": "files",
+      "relativeImagePath": "pack/exported/edition-b/files.v5",
+      "relativePolicyPath": "pack/exported/edition-b/policy.json",
+      "byteLength": 27644,
+      "byteSha256": "7ae19aca0653a6913008de5ab2ab9d6f89f3c64bbcfd9d240011c8b131f4df69",
+      "stateRoot": "sha256-86440cdae9987e498f79f8200be325edb1f9245d352d4c8898f0243ec2e9bc33",
+      "sourceDigest": "207448155278563eb95e16daa28d1eb3007c652157a36904d665fcb353d29628",
+      "privateExcluded": true,
+      "allowPrivateUsed": false,
+      "allowFindingsUsed": false,
+      "strictVerifyOk": true,
+      "exportOk": true
+    }
+  }
+}

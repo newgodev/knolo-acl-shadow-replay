@@ -1,0 +1,96 @@
+{
+  "edition": "edition-a",
+  "policyId": "edge-acl-v1",
+  "license": "Apache-2.0",
+  "description": "Synthetic RFC 5737 / RFC 1918 first-match ACL where R-100 ALLOW shadows R-200 DENY across 203.0.113.64/26 (64 IPv4 addresses).",
+  "rules": [
+    {
+      "id": "R-050",
+      "priority": 50,
+      "action": "ALLOW",
+      "protocol": "tcp",
+      "srcCidr": "10.99.0.5/32",
+      "dstCidr": "10.20.0.10/32",
+      "portMin": 5432,
+      "portMax": 5432,
+      "rationale": "Authorized jump bastion to primary database"
+    },
+    {
+      "id": "R-080",
+      "priority": 80,
+      "action": "ALLOW",
+      "protocol": "tcp",
+      "srcCidr": "10.20.1.0/24",
+      "dstCidr": "10.20.0.10/32",
+      "portMin": 5432,
+      "portMax": 5432,
+      "rationale": "Internal application tier to primary database"
+    },
+    {
+      "id": "R-100",
+      "priority": 100,
+      "action": "ALLOW",
+      "protocol": "tcp",
+      "srcCidr": "203.0.113.64/26",
+      "dstCidr": "10.20.0.0/16",
+      "portMin": 5432,
+      "portMax": 5432,
+      "rationale": "Legacy vendor maintenance window subnet (broad destination)"
+    },
+    {
+      "id": "R-150",
+      "priority": 150,
+      "action": "ALLOW",
+      "protocol": "tcp",
+      "srcCidr": "203.0.113.0/24",
+      "dstCidr": "10.20.0.20/32",
+      "portMin": 443,
+      "portMax": 443,
+      "rationale": "Public HTTPS ingress to web proxy"
+    },
+    {
+      "id": "R-200",
+      "priority": 200,
+      "action": "DENY",
+      "protocol": "tcp",
+      "srcCidr": "203.0.113.0/24",
+      "dstCidr": "10.20.0.10/32",
+      "portMin": 5432,
+      "portMax": 5432,
+      "rationale": "Block external database port 5432 access from untrusted edge range"
+    },
+    {
+      "id": "R-250",
+      "priority": 250,
+      "action": "ALLOW",
+      "protocol": "tcp",
+      "srcCidr": "10.99.0.0/24",
+      "dstCidr": "10.20.0.0/16",
+      "portMin": 22,
+      "portMax": 22,
+      "rationale": "Administrative SSH from management subnet"
+    },
+    {
+      "id": "R-300",
+      "priority": 300,
+      "action": "DENY",
+      "protocol": "tcp",
+      "srcCidr": "0.0.0.0/0",
+      "dstCidr": "10.20.0.0/16",
+      "portMin": 22,
+      "portMax": 22,
+      "rationale": "Block external SSH to internal tier"
+    },
+    {
+      "id": "R-65535",
+      "priority": 65535,
+      "action": "DENY",
+      "protocol": "any",
+      "srcCidr": "0.0.0.0/0",
+      "dstCidr": "0.0.0.0/0",
+      "portMin": 0,
+      "portMax": 65535,
+      "rationale": "Implicit-equivalent terminal default deny"
+    }
+  ]
+}
