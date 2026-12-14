@@ -27,8 +27,8 @@
   "redacted": null,
   "receipt": {
     "version": "openclaw-knolo-query-v1",
-    "receiptId": "qr_14075a33419f42c8bc1ad2c4",
-    "createdAt": "2026-12-14T13:28:34.081Z",
+    "receiptId": "qr_a82cabaa2eae47d3aeca076f",
+    "createdAt": "2026-12-14T14:32:46.683Z",
     "imageId": "acl-edition-a",
     "byteSha256": "0831db6b8b00f0455361366cac26fb71b95739c8a233361b66a4d48b999c93af",
     "stateRoot": "sha256-74ff324bd8f1a44b4a93736a2977807e2da07e00682374601047bbb6d35703a9",
@@ -39,7 +39,7 @@
     "query": "R-200 block external database 5432",
     "match": "all",
     "hitCount": 2,
-    "durationMs": 22,
+    "durationMs": 24,
     "queryResult": {
       "version": 1,
       "stateRoot": "sha256-74ff324bd8f1a44b4a93736a2977807e2da07e00682374601047bbb6d35703a9",
@@ -123,6 +123,6 @@
         "end": 373
       }
     ],
-    "recordDigest": "sha256-2a460170570fcb549a66666089e34410bb89f736e7f000cf5bec25ef2c4424dc"
+    "recordDigest": "sha256-263b9fc39d32864df8c2cc44b7d33ebeabdb3c25841da179b641d08c320aa41b"
   }
 }

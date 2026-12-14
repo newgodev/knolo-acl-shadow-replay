@@ -10,7 +10,11 @@ export function parseIpv4(ip) {
   if (!m) throw new Error(`Invalid IPv4 syntax: ${ip}`);
   let out = 0n;
   for (let i = 1; i <= 4; i++) {
-    const oct = Number(m[i]);
+    const rawOct = m[i];
+    if (rawOct.length > 1 && rawOct.startsWith('0')) {
+      throw new Error(`Invalid IPv4 octet with leading zero in ${ip}`);
+    }
+    const oct = Number(rawOct);
     if (!Number.isInteger(oct) || oct < 0 || oct > 255) {
       throw new Error(`Invalid IPv4 octet in ${ip}`);
     }
@@ -36,12 +40,17 @@ export function parseCidr(cidr) {
   if (typeof cidr !== 'string') throw new Error(`Invalid CIDR: ${String(cidr)}`);
   const m = CIDR_RE.exec(cidr.trim());
   if (!m) throw new Error(`Invalid CIDR syntax: ${cidr}`);
-  const prefix = Number(m[5]);
+  const rawPrefix = m[5];
+  if (rawPrefix.length > 1 && rawPrefix.startsWith('0')) {
+    throw new Error(`Invalid CIDR prefix with leading zero in ${cidr}`);
+  }
+  const prefix = Number(rawPrefix);
   if (!Number.isInteger(prefix) || prefix < 0 || prefix > 32) {
     throw new Error(`Invalid CIDR prefix length in ${cidr}`);
   }
   const rawIp = parseIpv4(`${m[1]}.${m[2]}.${m[3]}.${m[4]}`);
-  const mask = prefix === 0 ? 0n : (0xffffffffn << BigInt(32 - prefix)) & 0xffffffffn;
+  const mask =
+    prefix === 0 ? 0n : (0xffffffffn << BigInt(32 - prefix)) & 0xffffffffn;
   const start = rawIp & mask;
   const size = 1n << BigInt(32 - prefix);
   const end = start + size - 1n;
@@ -55,6 +64,23 @@ export function intersectRange(a, b) {
   return { start, end, size: end - start + 1n };
 }
 
+function validatePacketProtocol(protocol) {
+  if (protocol !== 'tcp' && protocol !== 'udp') {
+    throw new Error(
+      `Invalid packet/query protocol: ${String(protocol)} (expected "tcp" or "udp")`
+    );
+  }
+  return protocol;
+}
+
+function validatePort(portValue) {
+  const port = Number(portValue);
+  if (!Number.isInteger(port) || port < 0 || port > 65535) {
+    throw new Error(`Invalid destination port: ${portValue}`);
+  }
+  return port;
+}
+
 function protocolMatches(ruleProto, pktProto) {
   return ruleProto === 'any' || ruleProto === pktProto;
 }
@@ -64,7 +90,18 @@ function validateRules(rules) {
     throw new Error('Policy rules must be a non-empty array');
   }
   const seenPriorities = new Set();
+  const seenIds = new Set();
   const normalized = rules.map((r) => {
+    if (!r || typeof r !== 'object') {
+      throw new Error('Policy rule must be an object');
+    }
+    if (typeof r.id !== 'string' || r.id.trim().length === 0) {
+      throw new Error(`Invalid rule id: ${String(r.id)}`);
+    }
+    if (seenIds.has(r.id)) {
+      throw new Error(`Duplicate rule id: ${r.id}`);
+    }
+    seenIds.add(r.id);
     if (!Number.isInteger(r.priority) || r.priority < 0 || r.priority > 65535) {
       throw new Error(`Invalid priority on rule ${r.id}`);
     }
@@ -101,15 +138,13 @@ function validateRules(rules) {
  */
 export function evaluatePacket(rules, packet) {
   const ordered = validateRules(rules);
-  const srcIp = parseIpv4(packet.srcIp);
-  const dstIp = parseIpv4(packet.dstIp);
-  const port = Number(packet.dstPort);
-  if (!Number.isInteger(port) || port < 0 || port > 65535) {
-    throw new Error(`Invalid destination port: ${packet.dstPort}`);
-  }
+  const protocol = validatePacketProtocol(packet?.protocol);
+  const srcIp = parseIpv4(packet?.srcIp);
+  const dstIp = parseIpv4(packet?.dstIp);
+  const port = validatePort(packet?.dstPort);
   for (const rule of ordered) {
     if (
-      protocolMatches(rule.protocol, packet.protocol) &&
+      protocolMatches(rule.protocol, protocol) &&
       srcIp >= rule.src.start &&
       srcIp <= rule.src.end &&
       dstIp >= rule.dst.start &&
@@ -131,24 +166,7 @@ export function evaluatePacket(rules, packet) {
   };
 }
 
-/**
- * Exact interval partitioning over source IPv4 addresses for a fixed destination
- * host, protocol, and port. Returns total allowed vs denied counts and the
- * canonical lowest bypass witness packet if any source IP is allowed.
- */
-export function analyzeSourceBlockAccess(
-  rules,
-  { protocol, srcCidr, dstIp, dstPort }
-) {
-  const ordered = validateRules(rules);
-  const querySrc = parseCidr(srcCidr);
-  const targetDst = parseIpv4(dstIp);
-  const port = Number(dstPort);
-  if (!Number.isInteger(port) || port < 0 || port > 65535) {
-    throw new Error(`Invalid destination port: ${dstPort}`);
-  }
-
-  // Remaining undecided disjoint source intervals [start, end]
+function partitionSourceIntervals(ordered, { protocol, querySrc, targetDst, port }) {
   let remaining = [{ start: querySrc.start, end: querySrc.end }];
   const matchedSegments = [];
 
@@ -188,6 +206,32 @@ export function analyzeSourceBlockAccess(
     remaining = nextRemaining;
   }
 
+  return { matchedSegments, remaining };
+}
+
+/**
+ * Exact interval partitioning over source IPv4 addresses for a fixed destination
+ * host, protocol, and port. Returns total allowed vs denied counts and the
+ * canonical lowest bypass witness packet if any source IP is allowed.
+ */
+export function analyzeSourceBlockAccess(
+  rules,
+  { protocol, srcCidr, dstIp, dstPort }
+) {
+  const ordered = validateRules(rules);
+  const validProtocol = validatePacketProtocol(protocol);
+  const querySrc = parseCidr(srcCidr);
+  const targetDst = parseIpv4(dstIp);
+  const normalizedDstIp = formatIpv4(targetDst);
+  const port = validatePort(dstPort);
+
+  const { matchedSegments, remaining } = partitionSourceIntervals(ordered, {
+    protocol: validProtocol,
+    querySrc,
+    targetDst,
+    port,
+  });
+
   for (const seg of remaining) {
     matchedSegments.push({
       start: seg.start,
@@ -199,7 +243,9 @@ export function analyzeSourceBlockAccess(
     });
   }
 
-  matchedSegments.sort((a, b) => (a.start < b.start ? -1 : a.start > b.start ? 1 : 0));
+  matchedSegments.sort((a, b) =>
+    a.start < b.start ? -1 : a.start > b.start ? 1 : 0
+  );
 
   let allowedCount = 0;
   let deniedCount = 0;
@@ -209,9 +255,9 @@ export function analyzeSourceBlockAccess(
       allowedCount += seg.count;
       if (!firstBypass) {
         firstBypass = {
-          protocol,
+          protocol: validProtocol,
           srcIp: formatIpv4(seg.start),
-          dstIp,
+          dstIp: normalizedDstIp,
           dstPort: port,
           matchedRuleId: seg.ruleId,
           matchedPriority: seg.priority,
@@ -228,7 +274,12 @@ export function analyzeSourceBlockAccess(
 
   return {
     verdict,
-    query: { protocol, srcCidr: querySrc.cidr, dstIp, dstPort: port },
+    query: {
+      protocol: validProtocol,
+      srcCidr: querySrc.cidr,
+      dstIp: normalizedDstIp,
+      dstPort: port,
+    },
     totalAddresses: totalCount,
     allowedAddresses: allowedCount,
     deniedAddresses: deniedCount,
@@ -245,8 +296,12 @@ export function analyzeSourceBlockAccess(
 
 /**
  * Policy gate enforcing Knolo's "receipt is integrity, not proof" contract.
- * Even when a Knolo receipt verifies cleanly, certifying BLOCKED requires
- * complete visibility of all higher-priority rules preceding the cited DENY.
+ * Even when a Knolo receipt verifies cleanly, certifying BLOCKED requires:
+ *   1. The cited DENY rule itself was retrieved.
+ *   2. Every higher-priority rule preceding the cited rule was retrieved.
+ *   3. If rules up to the cited priority do not cover the entire query source
+ *      CIDR, every lower-priority rule that could match the uncovered tail was
+ *      also retrieved (the gate never peeks at unretrieved rules).
  */
 export function evaluateAgentGate({
   receiptVerified,
@@ -262,14 +317,36 @@ export function evaluateAgentGate({
     };
   }
   const ordered = validateRules(fullPolicyRules);
+  const validProtocol = validatePacketProtocol(query?.protocol);
+  const querySrc = parseCidr(query?.srcCidr);
+  const targetDst = parseIpv4(query?.dstIp);
+  const port = validatePort(query?.dstPort);
+
   const cited = ordered.find((r) => r.id === citedRuleId);
   if (!cited) {
     return {
       decision: 'ABSTAIN',
       reason: 'CITED_RULE_NOT_IN_POLICY',
+      citedRuleId,
     };
   }
   const retrievedSet = new Set(retrievedRuleIds ?? []);
+  if (!retrievedSet.has(citedRuleId)) {
+    return {
+      decision: 'ABSTAIN',
+      reason: 'CITED_RULE_NOT_RETRIEVED',
+      citedRuleId,
+    };
+  }
+  if (cited.action !== 'DENY') {
+    return {
+      decision: 'ABSTAIN',
+      reason: 'CITED_RULE_NOT_DENY',
+      citedRuleId,
+      citedAction: cited.action,
+    };
+  }
+
   const requiredPreceding = ordered
     .filter((r) => r.priority < cited.priority)
     .map((r) => r.id);
@@ -284,13 +361,45 @@ export function evaluateAgentGate({
     };
   }
 
-  const analysis = analyzeSourceBlockAccess(fullPolicyRules, query);
+  // Check whether rules with priority <= cited.priority already decide every
+  // source IP in query.srcCidr. If any tail remains undecided, every
+  // lower-priority rule must also have been retrieved before deciding.
+  const prefixRules = ordered.filter((r) => r.priority <= cited.priority);
+  const { remaining: uncoveredTail } = partitionSourceIntervals(prefixRules, {
+    protocol: validProtocol,
+    querySrc,
+    targetDst,
+    port,
+  });
+  if (uncoveredTail.length > 0) {
+    const missingFollowing = ordered
+      .filter((r) => r.priority > cited.priority && !retrievedSet.has(r.id))
+      .map((r) => r.id);
+    if (missingFollowing.length > 0) {
+      return {
+        decision: 'ABSTAIN',
+        reason: 'INCOMPLETE_COVERAGE_WINDOW',
+        citedRuleId,
+        citedPriority: cited.priority,
+        missingLowerPriorityRules: missingFollowing,
+      };
+    }
+  }
+
+  // Evaluate strictly against the retrieved rules (never peeking at unretrieved rules).
+  const retrievedRulesOnly = fullPolicyRules.filter((r) =>
+    retrievedSet.has(r.id)
+  );
+  const analysis = analyzeSourceBlockAccess(retrievedRulesOnly, query);
+  const reason =
+    analysis.verdict === 'BLOCKED'
+      ? 'COMPLETE_PRECEDENCE_VERIFIED_BLOCKED'
+      : analysis.bypassWitness.matchedPriority < cited.priority
+        ? 'HIGHER_PRIORITY_ALLOW_SHADOWS_DENY'
+        : 'LOWER_PRIORITY_ALLOW_MATCHES_UNCOVERED_RANGE';
   return {
     decision: analysis.verdict,
-    reason:
-      analysis.verdict === 'BLOCKED'
-        ? 'COMPLETE_PRECEDENCE_VERIFIED_BLOCKED'
-        : 'HIGHER_PRIORITY_ALLOW_SHADOWS_DENY',
+    reason,
     citedRuleId,
     analysis,
   };

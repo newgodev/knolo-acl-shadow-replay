@@ -27,8 +27,8 @@
   "redacted": null,
   "receipt": {
     "version": "openclaw-knolo-query-v1",
-    "receiptId": "qr_c04dd344e5794b629e03bb34",
-    "createdAt": "2026-12-14T13:28:35.560Z",
+    "receiptId": "qr_c747ec07000843bda73dd411",
+    "createdAt": "2026-12-14T14:32:48.458Z",
     "imageId": "acl-edition-b",
     "byteSha256": "7ae19aca0653a6913008de5ab2ab9d6f89f3c64bbcfd9d240011c8b131f4df69",
     "stateRoot": "sha256-86440cdae9987e498f79f8200be325edb1f9245d352d4c8898f0243ec2e9bc33",
@@ -39,7 +39,7 @@
     "query": "R-090 hoisted explicit deny 5432",
     "match": "all",
     "hitCount": 1,
-    "durationMs": 15,
+    "durationMs": 25,
     "queryResult": {
       "version": 1,
       "stateRoot": "sha256-86440cdae9987e498f79f8200be325edb1f9245d352d4c8898f0243ec2e9bc33",
@@ -110,6 +110,6 @@
         "end": 1314
       }
     ],
-    "recordDigest": "sha256-fa1f6f9923d60460944bff3426bce8644b0ead9f4c3a7282fdd847696da688d8"
+    "recordDigest": "sha256-c85584f9a4acc79324570ac0dc7e38046863d9a1d8ee9d5718e260c5a3a2365c"
   }
 }

@@ -190,6 +190,7 @@ export async function runReplay({ writeProofFiles = true } = {}) {
           query: 'R-200 block external database 5432',
           limit: 3,
           redact: false,
+          expectedReadbackNeedle: 'R-200',
           citedRuleId: 'R-200',
           retrievedRuleIds: policyV1.rules.map((r) => r.id),
           policyRules: policyV1.rules,
@@ -204,6 +205,7 @@ export async function runReplay({ writeProofFiles = true } = {}) {
           query: 'R-200 DENY 203.0.113.0/24 5432',
           limit: 1,
           redact: true,
+          expectedReadbackNeedle: 'R-200',
           citedRuleId: 'R-200',
           // Agent only inspected R-200 without verifying higher-priority rules R-050..R-150
           retrievedRuleIds: ['R-200'],
@@ -219,6 +221,7 @@ export async function runReplay({ writeProofFiles = true } = {}) {
           query: 'R-090 hoisted explicit deny 5432',
           limit: 3,
           redact: false,
+          expectedReadbackNeedle: 'R-090',
           citedRuleId: 'R-090',
           retrievedRuleIds: policyV2.rules.map((r) => r.id),
           policyRules: policyV2.rules,
@@ -226,15 +229,17 @@ export async function runReplay({ writeProofFiles = true } = {}) {
         {
           id: '04-shared-invariant-receipt-vs-proof',
           title:
-            'Shared runbook: Retrieving the receipt-vs-proof rule with caller redaction (--redact)',
+            'Shared runbook: Valid caller-redacted runbook receipt without retrieved ACL rules forces ABSTAIN (CITED_RULE_NOT_RETRIEVED)',
           imageId: 'acl-edition-b',
           packPath: imgBPath,
           edition: 'edition-b',
-          query: 'INCOMPLETE_PRECEDENCE_WINDOW integrity check',
+          query: 'INCOMPLETE_PRECEDENCE_WINDOW abstention rule',
           limit: 2,
           redact: true,
+          expectedReadbackNeedle: 'INCOMPLETE_PRECEDENCE_WINDOW',
           citedRuleId: 'R-090',
-          retrievedRuleIds: policyV2.rules.map((r) => r.id),
+          // Runbook query retrieved guidance text, not the ACL rule table itself
+          retrievedRuleIds: [],
           policyRules: policyV2.rules,
         },
       ];
@@ -267,6 +272,10 @@ export async function runReplay({ writeProofFiles = true } = {}) {
           stateRoot: rawReceipt.stateRoot,
         });
         assert.ok(getText.length > 0, `${item.id}: knolo_get returned empty text`);
+        assert.ok(
+          getText.includes(item.expectedReadbackNeedle),
+          `${item.id}: knolo_get text missing expected evidence token ${item.expectedReadbackNeedle}`
+        );
 
         const bundleFile = `${item.id}.receipt.json`;
         const bundlePath = path.join(bundleDir, bundleFile);

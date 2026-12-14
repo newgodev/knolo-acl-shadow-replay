@@ -12,13 +12,32 @@ const repoRoot = path.resolve(here, '..');
 
 const SECRET_PATTERNS = [
   { name: 'private-key-header', re: /-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----/ },
-  { name: 'github-pat', re: /\b(?:ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})\b/ },
+  {
+    name: 'github-pat',
+    re: /\b(?:ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})\b/,
+  },
   { name: 'openai-key', re: /\bsk-[A-Za-z0-9]{20,}\b/ },
   { name: 'aws-access-key', re: /\bAKIA[0-9A-Z]{16}\b/ },
-  { name: 'windows-home-path', re: /[A-Za-z]:\\Users\\[^\\\s"']+/i },
-  { name: 'windows-workspace-path', re: /[A-Za-z]:\\workspace\\/i },
+  {
+    name: 'windows-home-path',
+    re: /[A-Za-z]:(?:\\{1,2}|\/)Users(?:\\{1,2}|\/)[^\\/\s"']+/i,
+  },
+  {
+    name: 'windows-workspace-path',
+    re: /[A-Za-z]:(?:\\{1,2}|\/)workspace(?:\\{1,2}|\/)/i,
+  },
   { name: 'unix-home-path', re: /\/(?:Users|home)\/[A-Za-z0-9._-]+\// },
 ];
+
+export function scanTextForLeaks(text) {
+  const hits = [];
+  for (const pat of SECRET_PATTERNS) {
+    if (pat.re.test(text)) {
+      hits.push(pat.name);
+    }
+  }
+  return hits;
+}
 
 async function walkFiles(dir) {
   const out = [];
@@ -48,11 +67,9 @@ export async function runPackAudit() {
     const rel = path.relative(repoRoot, file).split(path.sep).join('/');
     if (rel.endsWith('.v5') || rel === 'package-lock.json') continue;
     const text = await readFile(file, 'utf8');
-    for (const pat of SECRET_PATTERNS) {
-      // Allow the regex definition itself inside scripts/audit-pack.mjs
-      if (rel === 'scripts/audit-pack.mjs') continue;
-      if (pat.re.test(text)) {
-        textFindings.push({ file: rel, rule: pat.name });
+    if (rel !== 'scripts/audit-pack.mjs') {
+      for (const rule of scanTextForLeaks(text)) {
+        textFindings.push({ file: rel, rule });
       }
     }
     if (
